@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monarch | Bloodstone Tracker</title>
+    <link rel="icon" type="image/x-icon" href="guildlogo.png">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a; 
+            --card-bg: #1e293b;   
+            --accent-gradient: linear-gradient(90deg, #8b5cf6, #3b82f6);
+            --primary-accent: #a78bfa;
+            --secondary-accent: #2dd4bf;
+            --success-green: #4ade80;
+            --calc-highlight: #fbbf24; 
+            --danger-gradient: linear-gradient(90deg, #f43f5e, #fb7185);
+            --neutral-gradient: linear-gradient(90deg, #475569, #64748b);
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            font-family: 'Trebuchet MS', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container { 
+            width: 100%; 
+            max-width: 1400px; 
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start; /* Ensures everything starts from the left */
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+
+        .brand h1 { 
+            font-weight: 900; font-size: 3.5rem; letter-spacing: -1.5px;
+            background: var(--accent-gradient); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; margin: 0;
+            filter: drop-shadow(0 0 15px rgba(139, 92, 246, 0.4));
+            user-select: none;
+            line-height: 1;
+        }
+
+        .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+        .button-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+        #timestampDisplay {
+            font-family: 'Courier New', monospace; font-size: 0.8rem;
+            color: var(--success-green); text-transform: uppercase;
+            font-weight: bold; user-select: none;
+        }
+
+        button {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer;
+            font-family: inherit; font-weight: bold; color: white;
+            transition: all 0.3s ease; white-space: nowrap;
+        }
+        button:hover { transform: translateY(-3px); filter: brightness(1.2); }
+
+        .btn-main { background: var(--accent-gradient); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+        .btn-alt { background: var(--neutral-gradient); box-shadow: 0 4px 15px rgba(71, 85, 105, 0.3); }
+        .btn-update { background: linear-gradient(90deg, #2dd4bf, #0ea5e9); color: #0f172a; }
+        .btn-danger { background: var(--danger-gradient); }
+
+        .btn-icon { padding: 5px; background: rgba(255,255,255,0.05); color: var(--text-dim); border-radius: 5px; }
+
+        #captureArea { 
+            width: 100%; 
+            background-color: var(--bg-color); 
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start; /* Aligns HUD and Table to the left */
+            gap: 25px;
+        }
+
+        /* Reverted to fit-content to keep original size, aligned left */
+        .info-hud {
+            display: flex; 
+            align-items: center; 
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(167, 139, 250, 0.3); 
+            border-radius: 12px;
+            padding: 20px 30px; 
+            width: fit-content; 
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .info-hud img {
+            height: 70px; margin-right: 25px; filter: drop-shadow(0 0 10px rgba(251, 113, 133, 0.4));
+            user-select: none;
+        }
+
+        .info-hud .text-wrapper { display: flex; flex-direction: column; }
+        .info-hud .label { font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+        .info-hud .value { font-size: 2.5rem; font-weight: bold; color: #fff; font-family: 'Courier New', monospace; }
+
+        table {
+            width: 100%; border-collapse: separate; border-spacing: 0;
+            background-color: var(--card-bg); border-radius: 15px; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05);
+            table-layout: auto;
+        }
+
+        th {
+            background: #2b384e; padding: 22px 15px; text-align: left;
+            color: #fff; font-weight: 900; font-size: 0.85rem;
+            text-transform: uppercase; border-bottom: 2px solid var(--primary-accent);
+        }
+
+        td { padding: 18px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        .data-cell { 
+            text-align: center; font-weight: bold; 
+            color: var(--secondary-accent); font-family: 'Courier New', Courier, monospace; 
+        }
+        
+        .each-note { color: var(--calc-highlight); font-weight: bold; margin-left: 10px; font-size: 0.85rem; }
+
+        .char-cell {
+            white-space: nowrap;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        .overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.9); backdrop-filter: blur(10px);
+            justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal { background: var(--card-bg); padding: 35px; border-radius: 20px; width: 380px; border: 1px solid rgba(255,255,255,0.1); }
+        .modal input { width: 100%; padding: 14px; margin-bottom: 15px; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 8px; box-sizing: border-box; }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="brand">
+                <h1>Monarch</h1>
+                <p style="color: var(--text-dim); margin-top: 5px; font-weight: bold;">Guild Bloodstone Distribution</p>
+            </div>
+            <div class="controls">
+                <div class="button-group">
+                    <button class="btn-alt" onclick="takeScreenshot()">
+                        <span class="material-icons">camera_alt</span> Take Screenshot
+                    </button>
+                    <button class="btn-main" onclick="toggleModal('currencyModal', true)">
+                        <span class="material-icons">payments</span> Set Amount
+                    </button>
+                    <button class="btn-main" onclick="openAddModal()">
+                        <span class="material-icons">add_circle</span> Add Member
+                    </button>
+                    <button class="btn-update" onclick="updateTable()">
+                        <span class="material-icons">auto_awesome</span> Update
+                    </button>
+                    <button class="btn-danger" onclick="toggleModal('resetModal', true)">
+                        <span class="material-icons">restart_alt</span> Reset
+                    </button>
+                </div>
+                <div id="timestampDisplay">INIT_BOOT: AWAITING_LOG</div>
+            </div>
+        </header>
+
+        <div id="captureArea">
+            <div class="info-hud">
+                <img src="data:image/png;base64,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" alt="Bloodstone" id="bloodstoneImg">
+                <div class="text-wrapper">
+                    <span class="label">Total Bloodstones</span>
+                    <span class="value" id="bloodstoneValue">0</span>
+                </div>
+            </div>
+
+            <table id="mainTable">
+                <thead>
+                    <tr>
+                        <th style="width: 160px;">Member</th>
+                        <th style="text-align: center; width: 140px;">Activity Points</th>
+                        <th style="text-align: center; width: 140px;">Share</th>
+                        <th>Preferred Characters</th>
+                        <th class="action-col" style="text-align: right; width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="currencyModal" class="overlay">
+        <div class="modal">
+            <h2>Set Bloodstones</h2>
+            <input type="number" id="newBloodstoneInput" placeholder="Enter Total Amount">
+            <div class="modal-btns">
+                <button onclick="toggleModal('currencyModal', false)" style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.2);">Cancel</button>
+                <button onclick="updateBloodstones()" class="btn-update">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="memberModal" class="overlay">
+        <div class="modal">
+            <h2 id="modalTitle">Member Entry</h2>
+            <input type="text" id="nameInput" placeholder="Member Name">
+            <input type="number" id="pointInput" placeholder="Activity Points">
+            <input type="text" id="charInput" placeholder="Preferred Characters">
+            <div class="modal-btns">
+                <button onclick="toggleModal('memberModal', false)" style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.2);">Cancel</button>
+                <button id="saveBtn" class="btn-main">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resetModal" class="overlay">
+        <div class="modal">
+            <h2 style="color: #f43f5e;">Reset Data?</h2>
+            <div class="modal-btns">
+                <button onclick="toggleModal('resetModal', false)" style="background: transparent; color: white; border: 1px solid rgba(255,255,255,0.2);">No</button>
+                <button onclick="confirmReset()" class="btn-danger">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let guildData = JSON.parse(localStorage.getItem('guildData')) || [];
+        let totalBloodstones = localStorage.getItem('totalBloodstones') || 0;
+        let lastUpdated = localStorage.getItem('guildLastUpdated') || 'INIT_BOOT: AWAITING_LOG';
+        let editIndex = null;
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            document.getElementById('timestampDisplay').innerText = lastUpdated;
+            document.getElementById('bloodstoneValue').innerText = Number(totalBloodstones).toLocaleString();
+            
+            const memberCount = guildData.length;
+            const flatShare = memberCount > 0 ? Math.floor(totalBloodstones / memberCount) : 0;
+
+            if (memberCount === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#475569; padding: 60px;">DATABASE_EMPTY: AWAITING_INPUT</td></tr>';
+                return;
+            }
+
+            guildData.forEach((item, index) => {
+                const charList = (item.chars || "").split(',').map(c => c.trim()).filter(c => c !== "");
+                let charDisplay = item.chars || "TBD";
+                if (charList.length > 1) {
+                    const eachValue = Math.floor(flatShare / charList.length);
+                    charDisplay += `<span class="each-note">(${eachValue.toLocaleString()} each)</span>`;
+                }
+
+                const row = `<tr>
+                    <td style="font-weight:bold; color: #fff;">${item.name}</td>
+                    <td class="data-cell">${Number(item.points).toLocaleString()}</td>
+                    <td class="data-cell">${flatShare.toLocaleString()}</td>
+                    <td class="char-cell">${charDisplay}</td>
+                    <td class="action-col">
+                        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                            <button class="btn-icon" onclick="openEditModal(${index})"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                            <button class="btn-icon" onclick="deleteMember(${index})"><span class="material-icons" style="font-size: 18px; color: #f43f5e;">delete_outline</span></button>
+                        </div>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function takeScreenshot() {
+            const target = document.getElementById('captureArea');
+            const actions = document.querySelectorAll('.action-col');
+            actions.forEach(el => el.style.setProperty('display', 'none', 'important'));
+
+            html2canvas(target, {
+                backgroundColor: "#0f172a",
+                scale: 2,
+                logging: false,
+                useCORS: true
+            }).then(canvas => {
+                const dataUrl = canvas.toDataURL("image/png");
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = `Monarch_Distro_${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                actions.forEach(el => el.style.display = '');
+            }).catch(e => {
+                console.error(e);
+                actions.forEach(el => el.style.display = '');
+            });
+        }
+
+        function updateBloodstones() {
+            totalBloodstones = document.getElementById('newBloodstoneInput').value || 0;
+            localStorage.setItem('totalBloodstones', totalBloodstones);
+            updateTable();
+            toggleModal('currencyModal', false);
+        }
+
+        function openAddModal() {
+            editIndex = null;
+            document.getElementById('modalTitle').innerText = "Add Entry";
+            document.getElementById('nameInput').value = '';
+            document.getElementById('pointInput').value = '';
+            document.getElementById('charInput').value = '';
+            document.getElementById('saveBtn').onclick = saveMember;
+            toggleModal('memberModal', true);
+        }
+
+        function openEditModal(index) {
+            editIndex = index;
+            const m = guildData[index];
+            document.getElementById('modalTitle').innerText = "Update Entry";
+            document.getElementById('nameInput').value = m.name;
+            document.getElementById('pointInput').value = m.points;
+            document.getElementById('charInput').value = m.chars;
+            document.getElementById('saveBtn').onclick = saveMember;
+            toggleModal('memberModal', true);
+        }
+
+        function saveMember() {
+            const name = document.getElementById('nameInput').value;
+            const points = document.getElementById('pointInput').value;
+            const chars = document.getElementById('charInput').value;
+            if(!name || !points) return;
+            if(editIndex !== null) guildData[editIndex] = { name, points, chars };
+            else guildData.push({ name, points, chars });
+            updateTable();
+            toggleModal('memberModal', false);
+        }
+
+        function deleteMember(index) { guildData.splice(index, 1); updateTable(); }
+
+        function updateTable() {
+            guildData.sort((a, b) => a.name.localeCompare(b.name));
+            lastUpdated = `LAST UPDATED: ${new Date().toLocaleString([], {year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}`;
+            localStorage.setItem('guildLastUpdated', lastUpdated);
+            localStorage.setItem('guildData', JSON.stringify(guildData));
+            renderTable();
+        }
+
+        function toggleModal(id, show) { document.getElementById(id).style.display = show ? 'flex' : 'none'; }
+
+        renderTable();
+    </script>
+</body>
+</html>
